@@ -23,9 +23,15 @@ export default function Newsletter() {
     setMessage(`Thanks ${email}, we’ll notify you soon!`);
     try {
       const stored = JSON.parse(localStorage.getItem('newsletter-emails') || '[]');
-      localStorage.setItem('newsletter-emails', JSON.stringify([...stored, email]));
+      const emails = Array.isArray(stored)
+        ? stored.filter((storedEmail): storedEmail is string => typeof storedEmail === 'string')
+        : [];
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!emails.some((storedEmail) => storedEmail.toLowerCase() === normalizedEmail)) {
+        localStorage.setItem('newsletter-emails', JSON.stringify([...emails, normalizedEmail]));
+      }
     } catch {
-      // Local storage may be unavailable; fallback is fine.
+      // Local storage may be unavailable; the on-page confirmation still works.
     }
     setEmail('');
   };
@@ -61,7 +67,13 @@ export default function Newsletter() {
         </motion.button>
       </form>
       {status !== 'idle' && (
-        <div className={`mt-4 text-sm ${status === 'success' ? 'text-green-200' : 'text-red-200'}`}>{message}</div>
+        <div
+          role="status"
+          aria-live="polite"
+          className={`mt-4 text-sm ${status === 'success' ? 'text-green-200' : 'text-red-200'}`}
+        >
+          {message}
+        </div>
       )}
     </motion.section>
   );
